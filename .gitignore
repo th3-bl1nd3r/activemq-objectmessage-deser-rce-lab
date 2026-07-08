@@ -1,0 +1,8 @@
+out/
+output/marker.txt
+*.class
+sources.txt
+.DS_Store
+
+# ysoserial is large (~59MB) and easily downloaded — see README
+libs/ysoserial-*.jar

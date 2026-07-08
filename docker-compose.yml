@@ -1,0 +1,36 @@
+# ActiveMQ ObjectMessage deserialization RCE reproduction lab
+#
+#   broker   : ActiveMQ 5.14.0 (real jar), TCP :61616
+#   consumer : faithful copy of the vulnerable object-message listener path
+#   attacker : anonymous producer that publishes a malicious ObjectMessage
+#
+# Usage:  see Makefile  (make demo  /  make demo-fixed)
+
+services:
+  broker:
+    build: .
+    command: ["java", "-cp", "out:libs/*", "lab.broker.BrokerMain"]
+    ports:
+      - "61616:61616"
+
+  consumer:
+    build: .
+    environment:
+      BROKER_URL: "tcp://broker:61616"
+      QUEUE: "AppQueue"
+      SAFE: "${SAFE:-false}"        # SAFE=true applies the recommended fix
+    volumes:
+      - ./output:/tmp/pwned         # RCE marker file surfaces on the host here
+    depends_on:
+      - broker
+    command: ["java", "-cp", "out:libs/*", "lab.consumer.VulnerableConsumer"]
+
+  attacker:
+    build: .
+    profiles: ["attack"]            # only runs when explicitly invoked
+    environment:
+      BROKER_URL: "tcp://broker:61616"
+      QUEUE: "AppQueue"
+    depends_on:
+      - broker
+    command: ["java", "-cp", "out:libs/*", "lab.attacker.Attacker", "deser-poc"]
